@@ -29,6 +29,7 @@ const AppShell = ({ children }) => {
     const checkScreenSize = () => {
       setIsMobile(window.innerWidth < 1024);
       if (window.innerWidth < 1024) setCollapsed(false);
+      else setMobileOpen(false);
     };
     checkScreenSize();
     window.addEventListener("resize", checkScreenSize);
@@ -43,10 +44,22 @@ const AppShell = ({ children }) => {
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    const previousOverflow = document.body.style.overflow;
+    if (mobileOpen) document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
     };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileOpen]);
 
   // Header scroll effect
@@ -264,12 +277,26 @@ const AppShell = ({ children }) => {
           </div>
         </aside>
         {/* mobile view */}
-        <div className={appShellStyles.mobileOverlay}>
+        <div
+          className={`${appShellStyles.mobileOverlay} ${mobileOpen
+            ? appShellStyles.mobileOverlayOpen
+            : appShellStyles.mobileOverlayClosed
+            }`}
+          aria-hidden={!mobileOpen}
+        >
           <div
             className={appShellStyles.mobileBackdrop}
             onClick={() => setMobileOpen(false)}
           />
-          <div className={appShellStyles.mobileSidebar}>
+          <div
+            className={`${appShellStyles.mobileSidebar} ${mobileOpen
+              ? appShellStyles.mobileSidebarOpen
+              : appShellStyles.mobileSidebarClosed
+              }`}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Dashboard navigation"
+          >
             <div className={appShellStyles.mobileHeader}>
               <Link href='/' className={appShellStyles.mobileLogoLink}
                 onClick={() => setMobileOpen(false)}>
@@ -278,7 +305,11 @@ const AppShell = ({ children }) => {
                   PromptToInvoice
                 </span>
               </Link>
-              <button onClick={() => setMobileOpen(false)} className={appShellStyles.mobileCloseButton}
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMobileOpen(false)}
+                className={appShellStyles.mobileCloseButton}
               >
                 <svg
                   className={appShellStyles.mobileCloseIcon}
@@ -352,7 +383,7 @@ const AppShell = ({ children }) => {
         </div>
         {/* )} */}
         {/* Main Content  Navbar*/}
-        <div className='flex-1 min-w-0' style={{
+        <div className='min-w-0 lg:pl-64' style={{
           position: "relative",
           zIndex: "20",
         }}>
@@ -362,7 +393,13 @@ const AppShell = ({ children }) => {
           >
             <div className={appShellStyles.headerTopSection}>
               <div className={appShellStyles.headerContent}>
-                <button onClick={() => setMobileOpen(true)} className={appShellStyles.mobileMenuButton}>
+                <button
+                  type="button"
+                  aria-label="Open navigation menu"
+                  aria-expanded={mobileOpen}
+                  onClick={() => setMobileOpen(true)}
+                  className={appShellStyles.mobileMenuButton}
+                >
                   <svg
                     className={appShellStyles.mobileMenuIcon}
                     viewBox="0 0 24 24"
